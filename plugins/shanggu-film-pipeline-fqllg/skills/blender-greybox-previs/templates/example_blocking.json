@@ -2,7 +2,7 @@
   "actors": [
     {
       "id": "A",
-      "name": "帝江",
+      "name": "男二",
       "color": "蓝",
       "height": 1.78,
       "keys": [
@@ -40,7 +40,7 @@
     },
     {
       "id": "B",
-      "name": "帝鸿",
+      "name": "男主",
       "color": "红",
       "height": 1.75,
       "ignore": [

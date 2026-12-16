@@ -9,9 +9,7 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -19,8 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_NAME = "shanggu-film-pipeline-fqllg"
 MARKETPLACE_NAME = "shanggu-film"
 PLUGIN = ROOT / "plugins" / PLUGIN_NAME
-CANVAS = PLUGIN / "canvas-mcp"
-PROMPT_SKILL = PLUGIN / "skills" / "horizontal-cinematic-prompt-agent-v2"
 
 # 插件里应该有的 skill，少一个或多一个都报。加新 skill 时同步改这里。
 EXPECTED_SKILLS = {
@@ -30,7 +26,6 @@ EXPECTED_SKILLS = {
     "video-depth-rerender",
     "video-local-edit",
     "video-rephotography",
-    "xuanshang-canvas",
 }
 
 LF_SUFFIXES = {".md", ".txt", ".json", ".jsonl", ".py", ".toml", ".yaml", ".yml", ".lock"}
@@ -93,30 +88,14 @@ def check_manifests() -> None:
     else:
         ok(f"3 处版本号一致：{claude_pj['version']}")
 
-    # Claude Code 只认插件根目录的 .mcp.json（写在 plugin.json 里的 mcpServers 不会被识别，2026-10-21 实测）
-    if "mcpServers" in claude_pj:
-        fail("Claude plugin.json 里不要写 mcpServers，画布配置放在插件根目录的 .mcp.json")
-    mcp_file = PLUGIN / ".mcp.json"
-    server = (load(mcp_file).get("mcpServers") or {}).get("xuanshang-canvas") or {} if mcp_file.is_file() else {}
-    script = next((a for a in server.get("args", []) if a.endswith("start-mcp.ps1")), "")
-    if not script.startswith("${CLAUDE_PLUGIN_ROOT}/"):
-        fail("插件根目录的 .mcp.json 里没有找到画布工具的启动配置")
-    elif not (PLUGIN / script.removeprefix("${CLAUDE_PLUGIN_ROOT}/")).is_file():
-        fail(f"画布工具的启动脚本不存在：{script}")
+    # 3.0.0 起插件不带画布工具（画布用它自带的 MCP），不应再出现 MCP 配置
+    leftovers = [p for p in (PLUGIN / ".mcp.json", PLUGIN / "canvas-mcp") if p.exists()]
+    if leftovers or "mcpServers" in claude_pj or "mcpServers" in codex_pj:
+        fail("插件里还有画布工具的残留（.mcp.json、canvas-mcp 或 plugin.json 里的 mcpServers）")
     else:
-        ok("画布工具的启动配置指向的脚本存在")
+        ok("插件里没有画布工具的残留配置")
     if codex_pj.get("skills") != "./skills/":
         fail("Codex plugin.json 的 skills 应该是 ./skills/")
-
-    # 画布工具的版本号单独管，但 pyproject.toml 和 __init__.py 两处必须相同
-    py_ver = re.search(r'^version\s*=\s*"([^"]+)"', (CANVAS / "pyproject.toml").read_text(encoding="utf-8"), re.M)
-    init_ver = re.search(r'^__version__\s*=\s*"([^"]+)"',
-                         (CANVAS / "src" / "xuanshang_canvas" / "__init__.py").read_text(encoding="utf-8"), re.M)
-    if not py_ver or not init_ver or py_ver.group(1) != init_ver.group(1):
-        fail(f"画布工具两处版本号不一致：pyproject.toml = {py_ver and py_ver.group(1)}，"
-             f"__init__.py = {init_ver and init_ver.group(1)}")
-    else:
-        ok(f"画布工具两处版本号一致：{py_ver.group(1)}")
 
 
 def check_skills() -> None:
@@ -172,7 +151,7 @@ PATH_PREFIXES = ("references/", "modules/", "templates/", "scripts/", "agents/",
 SKILL_ROOT_MARK = "<技能目录>/"
 SHARED_FILES = {"Seedance平台.md", "素材引用写法.md", "信息来源标注.md"}
 # 素材引用统一写 (图片N)（2026-10-21 用户决定）；@图片1 这类旧写法和「至」的范围写法不能再出现。
-# 画布 skill、shared/素材引用写法.md 和 shared/Seedance平台.md 在讲转换规则和其他入口的写法，不查。
+# shared/素材引用写法.md 和 shared/Seedance平台.md 在讲转换规则和其他入口的写法，不查。
 OLD_REF = re.compile(
     r"[@＠]\s*(图片|视频|音频)\s*(\d|[A-Za-z](?![A-Za-z]))"          # @图片1、@图片N、＠ 图片1
     r"|[(（]\s*(图片|视频|音频)[^)）]*[)）]\s*(至|到)\s*[(（@＠]?\s*(图片|视频|音频)"  # (图片1)至(图片3)
@@ -242,7 +221,7 @@ def check_links() -> None:
     old_refs = []
     for md in list(PLUGIN.rglob("*.md")) + list(PLUGIN.rglob("*.py")):
         rel = md.relative_to(PLUGIN).as_posix()
-        if rel.startswith(("skills/xuanshang-canvas/", "canvas-mcp/")) or rel in ("shared/素材引用写法.md", "shared/Seedance平台.md"):
+        if rel in ("shared/素材引用写法.md", "shared/Seedance平台.md"):
             continue
         for n, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
             if OLD_REF.search(line):
@@ -275,18 +254,6 @@ def check_text() -> None:
         ok("文本文件都是 LF 换行、没有控制字符；含中文的 PowerShell 脚本都带 BOM")
 
 
-def run(label: str, cmd: list[str], cwd: Path) -> None:
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
-    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
-    if result.returncode == 0:
-        ok(label)
-    else:
-        lines = (result.stdout + result.stderr).strip().splitlines()
-        # 优先显示带"错误/失败/error"的行；剧本校验最后几行只是统计数字，看不出原因
-        key = [l.strip() for l in lines if re.search(r"error|fail|错误|失败|不存在|找不到|mismatch", l, re.I)]
-        fail(f"{label}没通过：" + " / ".join((key or lines)[-8:]))
-
-
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
@@ -295,10 +262,6 @@ def main() -> int:
     check_skills()
     check_links()
     check_text()
-    print("5. 脚本自检")
-    run("画布 skill 和 RULES.md 一致", [sys.executable, "-B", "scripts/build_adapters.py", "--check"], CANVAS)
-    run("画布规则测试", [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"], CANVAS)
-    run("剧本资料完整（verify_corpus）", [sys.executable, "-B", "scripts/verify_corpus.py"], PROMPT_SKILL)
     print()
     if problems:
         print(f"有 {len(problems)} 个问题，见上面的 [问题]。")

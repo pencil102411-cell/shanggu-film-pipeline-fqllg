@@ -1,4 +1,4 @@
-# 各 skill 和 canvas-mcp 文件夹里还有各自的 .gitignore，只管自己那个文件夹。
+# 有的 skill 文件夹里还有各自的 .gitignore，只管自己那个文件夹。
 .DS_Store
 Thumbs.db
 Desktop.ini

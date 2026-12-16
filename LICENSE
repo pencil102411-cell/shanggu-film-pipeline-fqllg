@@ -3,12 +3,9 @@ MIT License
 Copyright (c) 2026 pencil102411-cell
 
 Scope: this license covers the code and rule text in this repository. It does
-NOT cover the screenplay materials under
-plugins/shanggu-film-pipeline-fqllg/skills/horizontal-cinematic-prompt-agent-v2/references/风起玲珑骨/
-(screenplay PDFs, episode texts, scene index and character performance notes),
-nor the third-party prompt text in
+NOT cover the third-party prompt text in
 plugins/shanggu-film-pipeline-fqllg/skills/video-rephotography/references/scenario-original-prompt.txt.
-Those materials belong to their original rights holders. See README.md.
+That material belongs to its original rights holder. See README.md.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
