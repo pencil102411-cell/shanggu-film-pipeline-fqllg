@@ -7,7 +7,7 @@
 | skill | 做什么 | 什么时候用 |
 |---|---|---|
 | `film-pipeline` | 总调度：判断下一步交给哪个 skill，记进度表和交接文件（素材表、接线单） | 按场推进时：说「开这一场」「这场做到哪了」「下一步做什么」 |
-| `horizontal-cinematic-prompt-agent-v2` | 把分镜写成可直接生成的 Seedance 提示词，检查、返修；默认按剪辑师画面经验设计构图和运镜（镜头一直在动、不居中、分三层、多氛围）；场次记忆 | 主线 |
+| `horizontal-cinematic-prompt-agent-v2` | 把分镜写成可直接生成的 Seedance 提示词，检查、返修；写得短：普通镜头一两句带过，重点镜头写细构图、运镜和眼神；场次记忆 | 主线 |
 | `blender-greybox-previs` | 按平面图在本机 Blender 搭真实尺寸的灰模，摆人偶、编走位和运镜，导出给 Seedance 当参考的预演视频 | 可选：走位复杂、要锁定站位和运镜时 |
 | `video-local-edit` | 在已有视频上局部修改，其余部分锁定不变 | 只在你点名时：说「视频编辑」「局部修改」「二次编辑」。光给视频、说哪里不对，走返修提示词重新生成 |
 | `video-rephotography` | 保留已有视频的表演、对白和节奏，换机位重拍 | 只在你点名「换机位重拍」「补拍角度」时 |
@@ -124,6 +124,32 @@ Codex（`$codex` 的找法同上）：
 
 更新后新开会话才生效。
 
+### 从 3.0.0 升级到 4.0.0
+
+提示词改短了：15 秒的文戏一般 500–800 字，普通镜头一两句，只把一两个重点镜头写细。不用另外装东西。
+
+- 旧的长版提示词照样能用，返修时照原样改；想换成短版，说一声「整条改成短版」。
+- 打戏和特效戏的短写法还没出片验证过。效果不如以前，可以装回 3.0.0：
+
+Claude Code：
+
+```
+claude plugin marketplace remove shanggu-film
+claude plugin marketplace add pencil102411-cell/shanggu-film-pipeline-fqllg@v3.0.0
+claude plugin install shanggu-film-pipeline-fqllg@shanggu-film
+```
+
+Codex（`$codex` 的找法同上）：
+
+```powershell
+& $codex plugin remove shanggu-film-pipeline-fqllg@shanggu-film
+& $codex plugin marketplace remove shanggu-film
+& $codex plugin marketplace add pencil102411-cell/shanggu-film-pipeline-fqllg@v3.0.0
+& $codex plugin add shanggu-film-pipeline-fqllg@shanggu-film
+```
+
+装回以后会一直停在 3.0.0。想再用新版，同样先删，添加时去掉 `@v3.0.0`。
+
 ### 从 2.x 或更早升级到 3.0.0
 
 3.0.0 起插件不带画布工具，画布改用它自带的 MCP（按画布自己的说明装）。升级后把旧的画布工具撤掉，否则 Codex 启动时会报这个工具启动失败。建议先挪到备份文件夹，不要直接删：
@@ -162,6 +188,7 @@ tools/
 - 改完任何东西，在仓库根目录运行 `python -B tools/check.py`，全部通过再发布。
 - 发新版要改 3 处版本号，必须一致：`.claude-plugin/marketplace.json` 里的插件条目、插件的 `.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`。
 - 插件不带画布工具（3.0.0 起画布用它自带的 MCP）。画布的引用写法、限制有变化时，改 `shared/素材引用写法.md` 和 `shared/Seedance平台.md`。
+- 提示词 skill 每次必读的四份（`SKILL.md`、`写法.md`、`实测教训.md`、`重点镜头招式.md`）加起来不超过 6000 个汉字，检查脚本会查。每次必读的名单要改，`SKILL.md` 和检查脚本里的 `MUST_READ` 一起改。要加一条，先看能删哪条；新教训要有看片依据，出处记进 `教训出处.md`。
 - 平台限额、任务类型、引用写法这类几个 skill 都要用的知识，只写在 `shared/` 里，各 skill 指过去，不要再各抄一份。
 - 深度视频转换工具的安装包不放进仓库（GitHub 不收超过 100 MB 的单个文件），放在发布页（Releases）`depth-tool-<版本>` 这个标签下。换新版时：重新打包上传，再改 `skills/video-depth-rerender/scripts/depth-tool-package.json` 里的版本、下载地址、大小和 SHA256（文件的校验码，用来确认下载的文件没被改过）。安装包没上传或这几项对不上，别人安装时会下载失败或校验不通过。
 

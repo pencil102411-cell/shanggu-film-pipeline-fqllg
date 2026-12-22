@@ -149,6 +149,15 @@ CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 INLINE = re.compile(r"`([^`\n]+)`")
 PATH_PREFIXES = ("references/", "modules/", "templates/", "scripts/", "agents/", "../")
 SKILL_ROOT_MARK = "<技能目录>/"
+# 做项目时才生成的文件，插件里本来就没有，只写文件名时不查。新加这类文件时同步改这里。
+RUNTIME_FILES = {
+    "进度表.md", "场次记忆.md", "场次记忆-E03-S012.md", "04_素材表.md",
+    "Seedance交接卡.md", "镜头参数表.md", "检查报告.md", "第N条_深度NN.md",
+}
+# 提示词 skill 每次都要读的四份，合计汉字数有上限，免得越加越长
+PROMPT_SKILL = "horizontal-cinematic-prompt-agent-v2"
+MUST_READ = ("SKILL.md", "写法.md", "实测教训.md", "重点镜头招式.md")
+MUST_READ_LIMIT = 6000
 SHARED_FILES = {"Seedance平台.md", "素材引用写法.md", "信息来源标注.md"}
 # 素材引用统一写 (图片N)（2026-10-21 用户决定）；@图片1 这类旧写法和「至」的范围写法不能再出现。
 # shared/素材引用写法.md 和 shared/Seedance平台.md 在讲转换规则和其他入口的写法，不查。
@@ -193,13 +202,17 @@ def check_links() -> None:
                 elif rel.startswith(PATH_PREFIXES):
                     # 按 skill 根目录找；也接受相对当前文件的写法
                     candidates = [skill_dir / rel, md.parent / rel]
+                elif rel.endswith(".md") and rel != ".md" and "/" not in rel and rel not in RUNTIME_FILES:
+                    # 只写文件名的 `写法.md`：在本 skill 和 shared 里找
+                    candidates = [d / rel for d in (skill_dir, md.parent, skill_dir / "references",
+                                                    skill_dir / "modules", skill_dir / "templates", PLUGIN / "shared")]
                 else:
                     continue
                 if any(c in rel for c in "<>*{}…"):
                     continue
                 inline_checked += 1
                 if not any(c.exists() for c in candidates):
-                    fail(f"{md.relative_to(ROOT)} 提到的文件不存在：`{token}`")
+                    fail(f"{md.relative_to(ROOT)} 提到的文件不存在：`{token}`（做项目时才生成的文件，加进 RUNTIME_FILES）")
     # shared 里的文件互相引用时只写文件名；提到某个 skill 的 references/ 时，至少要在一个 skill 里存在
     shared_dir = PLUGIN / "shared"
     missing_shared = SHARED_FILES - {p.name for p in shared_dir.glob("*.md")}
@@ -232,8 +245,27 @@ def check_links() -> None:
         ok("素材引用都已是 (图片N) 写法，没有 @图片1 或「至」的范围写法")
 
 
+def check_must_read() -> None:
+    print("4. 提示词 skill 的必读篇幅")
+    folder = PLUGIN / "skills" / PROMPT_SKILL
+    missing = [name for name in MUST_READ if not (folder / name).is_file()]
+    if missing:
+        fail("提示词 skill 少了必读文件：" + "、".join(missing))
+        return
+    # SKILL.md 里「用到才读」之前链接到的 .md，就是每次必读的；和 MUST_READ 对不上，字数就算漏了
+    intro = (folder / "SKILL.md").read_text(encoding="utf-8").split("用到才读", 1)[0]
+    listed = {"SKILL.md"} | {t.split("#", 1)[0] for t in LINK.findall(intro) if t.split("#", 1)[0].endswith(".md")}
+    if listed != set(MUST_READ):
+        fail("SKILL.md 写的必读名单和检查脚本的 MUST_READ 不一致：" + "、".join(sorted(listed ^ set(MUST_READ))))
+    total = sum(len(re.findall(r"[\u4e00-\u9fff]", (folder / name).read_text(encoding="utf-8"))) for name in MUST_READ)
+    if total > MUST_READ_LIMIT:
+        fail(f"四份必读共 {total} 个汉字，超过 {MUST_READ_LIMIT}，先删再加")
+    else:
+        ok(f"四份必读共 {total} 个汉字，没超过 {MUST_READ_LIMIT}")
+
+
 def check_text() -> None:
-    print("4. 换行和编码")
+    print("5. 换行和编码")
     bad_eol, bad_ctrl, bad_bom = [], [], []
     for path in files(ROOT):
         raw = path.read_bytes()
@@ -261,6 +293,7 @@ def main() -> int:
     check_manifests()
     check_skills()
     check_links()
+    check_must_read()
     check_text()
     print()
     if problems:
