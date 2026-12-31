@@ -140,7 +140,7 @@ description: 为用户手上已有的视频镜头设计局部修改方案和 See
 3. 提交设置、处理好的参考图与可复制的提示词；拆成多次时按顺序编号，写明每次用哪个母版、是并行还是链式。
 4. 验收点、拼接与回贴建议、尚未验证的项目。
 
-交付前按 [edit-sheet-and-qa.md](references/edit-sheet-and-qa.md) 检查，并分别报告 `文本规则`、`母版时间轴`、`编辑成片`、`窗口外保持`、`音轨` 的状态：通过 / 有问题 / 未检查。只写了提示词，不等于后四项通过。
+交付前按 [edit-sheet-and-qa.md](references/edit-sheet-and-qa.md) 检查 `文本规则`、`母版时间轴`、`编辑成片`、`窗口外保持`、`音轨` 五项。回答里只用一句话说清哪几项还没检查、哪项有问题，不列状态表；只写了提示词时，后四项都算没检查，不能说成通过。
 
 编辑任务的参数、实测输出情况和本地 ffmpeg 处理见 [platform-notes.md](references/platform-notes.md)；通用的平台能力、任务类型和官方已知问题见 `<技能目录>/../../shared/Seedance平台.md`；可行性和失败模式见 [field-notes.md](references/field-notes.md)。信息来源标注见 `<技能目录>/../../shared/信息来源标注.md`；母版、时间映射和验收原则沿用 video-rephotography。当前项目的数据（人物、文件名、具体画面）只留在当前任务中，不写进本 skill；能推广的经验，去掉项目细节后再写进 field-notes。
 

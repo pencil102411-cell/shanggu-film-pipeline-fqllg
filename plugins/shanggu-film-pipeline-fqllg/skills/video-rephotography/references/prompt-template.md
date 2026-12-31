@@ -9,8 +9,9 @@
 ## 素材引用写法
 
 - `{{原片标签}}`、`{{图片标签}}` 统一写半角 `(视频1)`、`(图片1)`，全文每一处引用都带括号。完整规则（编号、不省略、换到其他入口怎么改）见 `<技能目录>/../../shared/素材引用写法.md`；Scenario 作者案例写 `@video1`，见 [platform-notes.md](platform-notes.md)。以当前界面为准。
-- 图片编号与平台接入顺序一致，每张接入的图片在提示词里都要被引用到，且只写一个用途。
+- 图片编号与平台接入顺序一致，每张接入的图片在提示词里都要被引用到，且只写一个用途。某个方向在所有新机位里都不入画时，不接它的参考图，方位只用文字写，免得串进画面。
 - 「图片」「视频」两个词后面不要直接跟非编号的数字，例如把「参考视频27秒」写成「参考视频时长为27秒」。
+- **时间只写整数秒**（Seedance 2.5 只响应整数秒，见 `<技能目录>/../../shared/Seedance平台.md`）：机位切点、发声窗口、事件锚点都取最近的整秒，写 `0–4秒`，不写 `0.00–4.00`。源事件表里的精确小数照留，和取整后的差值一起写在代码块外，剪辑时按精确值对。
 - 【参考素材分工】只列这次实际拿到并接入的图。用户没提供的面，按 [asset-checklist.md](asset-checklist.md) 中约定的处理方式写进【新露出的区域】，不要写成“参考某图”。
 
 ## 中文模板（默认）
@@ -20,7 +21,7 @@
 
 【原片与输出】
 {{原片标签}} 是时间轴母版：{{原片描述}}，时长 {{T}} 秒，{{音轨状态}}。这段表演已经发生过，请从下面的机位把同一事件重新拍一遍。不要重新调度、重新表演、重新诠释，也不要改变节奏。
-输出一条覆盖 0.00–{{T}} 秒的完整单画面剪辑成片。按指定时间点在各机位之间硬切，全程沿用同一条连续的原片时间轴。不要分屏、拼贴，也不要在同一画面里同时出现多个视角。输出第 t 秒的画面，就是原片第 t 秒发生的事件。在 {{T}} 秒结束，结尾不补帧、不拖长。
+输出一条覆盖 0–{{T}} 秒的完整单画面剪辑成片。{{原片标签}} 的表演、声音、时间、服装、场景和光线都照旧，只有机位和构图不沿用。按指定时间点在各机位之间硬切，全程沿用同一条连续的原片时间轴。不要分屏、拼贴，也不要在同一画面里同时出现多个视角。输出第 t 秒的画面，就是原片第 t 秒发生的事件。在 {{T}} 秒结束，结尾不补帧、不拖长。
 
 【参考素材分工】
 {{原片标签}}：唯一的表演、动作、口型、声音和时间轴来源。
@@ -74,7 +75,7 @@ ONE FINISHED PERFORMANCE, RE-PHOTOGRAPHED
 
 SOURCE AND OUTPUT
 {{SOURCE_TAG}} is the timeline master: {{source description}}, duration {{T}} seconds, with {{audio status}}. The performance has already happened. Re-photograph that same event from the camera positions below. Do not restage, re-perform, reinterpret or re-time it.
-Create ONE full-frame edited video covering 0.00–{{T}} seconds. Cut between the specified views at their boundaries, following one continuous source timeline. Do not create a split-screen, collage, or simultaneous views. At output time t, show the event occurring at source time t. End at {{T}}; do not pad the ending.
+Create ONE full-frame edited video covering 0–{{T}} seconds. Keep the performance, audio, timing, wardrobe, set and lighting of {{SOURCE_TAG}}; only its camera position and framing are not reused. Cut between the specified views at their boundaries, following one continuous source timeline. Do not create a split-screen, collage, or simultaneous views. At output time t, show the event occurring at source time t. End at {{T}}; do not pad the ending.
 
 REFERENCE ROLES
 {{SOURCE_TAG}}: the only source of performance, action, lip movement, audio and timing.
